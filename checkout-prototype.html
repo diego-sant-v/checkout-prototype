@@ -1,0 +1,609 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — Cartao de Credito | Jornada</title>
+  <style>
+    :root {
+      --c-primary:#0078D4; --c-primary-dk:#005A9E; --c-primary-lt:#EFF6FC;
+      --c-success:#107C10; --c-success-lt:#DFF6DD;
+      --c-error:#D83B01;   --c-error-lt:#FDE7E9;
+      --c-warn:#CA5010;    --c-warn-lt:#FFF4CE;
+      --n-900:#1A1A1A; --n-700:#3D3D3D; --n-500:#616161;
+      --n-300:#A0A0A0; --n-100:#F3F3F3; --n-50:#FAFAFA;
+      --white:#FFFFFF; --border:#E0E0E0;
+      --shadow:0 2px 12px rgba(0,0,0,0.08);
+      --shadow-md:0 4px 24px rgba(0,0,0,0.13);
+      --r:12px; --r-sm:8px; --r-xs:6px;
+      --font:'Segoe UI',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+      --tr:0.18s ease;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font);background:#E8EDF2;color:var(--n-900);font-size:14px;line-height:1.5;min-height:100vh}
+    button{font-family:var(--font);cursor:pointer;border:none;background:none}
+    select,input{font-family:var(--font)}
+    input:-webkit-autofill{-webkit-box-shadow:0 0 0 30px white inset}
+
+    /* PROTO BAR */
+    .proto-bar{position:fixed;top:0;left:0;right:0;z-index:9999;background:#1A1A2E;color:#A0A8C4;display:flex;align-items:center;gap:8px;padding:0 16px;height:44px;font-size:12px;overflow-x:auto;scrollbar-width:none}
+    .proto-bar::-webkit-scrollbar{display:none}
+    .proto-brand{font-weight:700;color:#fff;white-space:nowrap;flex-shrink:0}
+    .proto-sep{color:#3D4F7C;flex-shrink:0}
+    .proto-screens{display:flex;gap:4px;flex-shrink:0}
+    .pbtn{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;color:#A0A8C4;background:transparent;border:1px solid transparent;white-space:nowrap;transition:var(--tr)}
+    .pbtn:hover{background:#2A3A5E;color:#fff}
+    .pbtn.active{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+    .proto-device{margin-left:auto;display:flex;gap:4px;flex-shrink:0}
+    .dbtn{padding:4px 10px;border-radius:20px;font-size:11px;color:#A0A8C4;border:1px solid #3D4F7C;background:transparent;white-space:nowrap;transition:var(--tr)}
+    .dbtn:hover{border-color:#A0A8C4;color:#fff}
+    .dbtn.active{background:#3D4F7C;color:#fff;border-color:#3D4F7C}
+
+    /* DEVICE */
+    .device-outer{padding-top:60px;display:flex;justify-content:center;min-height:100vh}
+    .device-frame{background:var(--n-100);width:100%;max-width:430px;min-height:calc(100vh - 60px);overflow-x:hidden;overflow-y:auto;transition:max-width .3s ease;box-shadow:var(--shadow-md)}
+    .device-frame.dev-mobile{max-width:430px}
+    .device-frame.dev-tablet{max-width:768px}
+    .device-frame.dev-desktop{max-width:1200px}
+
+    /* SCREEN */
+    .screen{display:none;flex-direction:column;min-height:calc(100vh - 60px)}
+    .screen.active{display:flex}
+
+    /* HEADER */
+    .c-header{background:var(--white);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;flex-shrink:0}
+    .c-back{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--r-xs);color:var(--n-700);transition:var(--tr)}
+    .c-back:hover{background:var(--n-100)}
+    .c-logo{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--c-primary)}
+    .secure-badge{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--c-success);font-weight:500}
+
+    /* PROGRESS */
+    .c-progress{background:var(--white);border-bottom:1px solid var(--border);padding:10px 16px;flex-shrink:0}
+    .prog-track{display:flex;align-items:center;max-width:360px;margin:0 auto}
+    .prog-step{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
+    .prog-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--n-300);background:var(--white);transition:var(--tr)}
+    .prog-step span{font-size:10px;color:var(--n-300);white-space:nowrap}
+    .prog-step.active .prog-dot{background:var(--c-primary);border-color:var(--c-primary);color:white}
+    .prog-step.active span{color:var(--c-primary);font-weight:600}
+    .prog-step.done .prog-dot{background:var(--c-success);border-color:var(--c-success);color:white}
+    .prog-step.done span{color:var(--c-success)}
+    .prog-line{flex:1;height:2px;background:var(--border);margin:0 6px;margin-bottom:18px;transition:var(--tr)}
+    .prog-line.filled{background:var(--c-success)}
+
+    /* MAIN / LAYOUT */
+    .c-main{flex:1;padding:16px}
+    .two-col{display:flex;flex-direction:column;gap:16px}
+
+    /* Container queries — layout reacts to the device frame width, not the viewport */
+    .device-frame{container-type:inline-size;container-name:frame}
+    @container frame (min-width:600px){
+      .c-main{padding:24px}
+      .two-col{flex-direction:row;align-items:flex-start;gap:24px}
+      .two-col .col-summary{width:320px;flex-shrink:0;position:sticky;top:120px;order:-1}
+      .two-col .col-form{flex:1;order:1}
+    }
+
+    /* ══ FORM ══ */
+    .section-title{font-size:13px;font-weight:700;color:var(--n-700);margin-bottom:14px;padding-bottom:8px;border-bottom:1.5px solid var(--n-100);display:flex;align-items:center;gap:7px}
+    .form-group{margin-bottom:14px}
+    .form-label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--n-700);margin-bottom:5px}
+    .form-label .req{color:var(--c-error);font-size:11px}
+    .form-input,.form-select{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:14px;font-family:var(--font);color:var(--n-900);background:var(--white);transition:border-color .15s,box-shadow .15s;outline:none}
+    .form-input::placeholder{color:var(--n-300)}
+    .form-input:focus,.form-select:focus{border-color:var(--c-primary);box-shadow:0 0 0 3px rgba(0,120,212,.12)}
+    .form-input.has-val{border-color:#B3D4F0}
+    .form-select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23616161' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px}
+    .form-row{display:flex;gap:12px}
+    .form-row .form-group{flex:1}
+    .input-hint{font-size:11px;color:var(--n-500);margin-top:4px}
+
+    /* Card number wrap with brand badge */
+    .card-input-wrap{position:relative}
+    .card-input-wrap .brand-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:800;padding:2px 8px;border-radius:4px;border:1px solid var(--border);color:var(--n-500);background:white;pointer-events:none;transition:var(--tr)}
+    .brand-badge.visa  {color:#1A1F8C;border-color:#1A1F8C}
+    .brand-badge.master{color:#EB001B;border-color:#EB001B}
+    .brand-badge.elo   {color:#000;border-color:#000}
+    .brand-badge.amex  {color:#007BC1;border-color:#007BC1}
+
+    /* ══ SDK ZONE ══ */
+    .sdk-zone{border:2px dashed #B3D4F0;border-radius:var(--r-sm);background:#F7FBFF;padding:16px;margin:0 0 14px}
+    .sdk-badge{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--c-primary);background:var(--c-primary-lt);border:1px solid #B3D4F0;border-radius:20px;padding:3px 11px;margin-bottom:14px;width:fit-content}
+    .sdk-note{font-size:10px;color:var(--n-300);text-align:center;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:4px}
+
+    /* ══ FORM CARD ══ */
+    .form-card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+    .form-card:last-child{margin-bottom:0}
+
+    /* ══ SUMMARY ══ */
+    .order-item{display:flex;align-items:center;gap:13px;padding:12px 0;border-bottom:1px solid var(--n-100)}
+    .order-item:last-of-type{border-bottom:none}
+    .order-img{width:52px;height:52px;border-radius:var(--r-sm);background:var(--n-100);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .order-info{flex:1;min-width:0}
+    .order-name{font-size:13px;font-weight:600}
+    .order-var{font-size:11px;color:var(--n-500);margin-top:2px}
+    .order-price{font-size:15px;font-weight:700;flex-shrink:0}
+    .totals-block{padding-top:12px;border-top:1px solid var(--border)}
+    .total-row{display:flex;justify-content:space-between;font-size:13px;color:var(--n-700);margin-bottom:7px}
+    .total-row.grand{font-size:17px;font-weight:700;color:var(--n-900);padding-top:8px;border-top:1px solid var(--border);margin-top:4px;margin-bottom:0}
+    .text-success{color:var(--c-success);font-weight:600}
+    .trust-list{margin-top:14px;padding-top:12px;border-top:1px solid var(--n-100);display:flex;flex-direction:column;gap:5px}
+    .trust-item{font-size:12px;color:var(--n-500);display:flex;align-items:center;gap:6px}
+    .installment-note{font-size:12px;color:var(--n-500);padding:7px 11px;background:var(--n-50);border-radius:var(--r-xs);margin-top:6px}
+
+    /* ══ CTA ══ */
+    .cta-area{background:var(--white);border-top:1px solid var(--border);padding:14px 16px;position:sticky;bottom:0;z-index:50}
+    @container frame (min-width:600px){.cta-area{position:static;border-top:none;padding:16px 0 0;background:transparent}}
+    .btn-cta{width:100%;background:var(--c-primary);color:white;border-radius:var(--r-sm);padding:15px 24px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:var(--tr);cursor:pointer}
+    .btn-cta:hover{background:var(--c-primary-dk);transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,120,212,.3)}
+    .btn-cta:active{transform:translateY(0)}
+    .cta-note{text-align:center;font-size:11px;color:var(--n-300);margin-top:7px;display:flex;align-items:center;justify-content:center;gap:4px}
+
+    /* ══ FOOTER ══ */
+    .c-footer{background:var(--white);border-top:1px solid var(--border);padding:13px 16px;flex-shrink:0}
+    .security-line{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--n-300)}
+    .security-line span{display:flex;align-items:center;gap:4px}
+
+    /* ══ PROCESSING ══ */
+    .processing-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 24px}
+    .processing-inner{text-align:center;max-width:320px}
+    .spinner{width:64px;height:64px;border:4px solid var(--c-primary-lt);border-top-color:var(--c-primary);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 24px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .processing-title{font-size:20px;font-weight:700;margin-bottom:8px}
+    .processing-desc{font-size:14px;color:var(--n-500);margin-bottom:20px}
+    .processing-warn{font-size:12px;color:var(--c-warn);background:var(--c-warn-lt);padding:8px 16px;border-radius:20px;display:inline-block;margin-bottom:24px}
+    .proc-steps{text-align:left}
+    .proc-step{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--r-xs);font-size:13px;color:var(--n-300);margin-bottom:4px;transition:var(--tr)}
+    .proc-step.active{color:var(--c-primary);background:var(--c-primary-lt)}
+    .proc-step.done{color:var(--c-success)}
+
+    /* ══ RESULTS ══ */
+    .result-wrap{flex:1;display:flex;flex-direction:column;align-items:center;padding:32px 16px;text-align:center;max-width:540px;margin:0 auto;width:100%}
+    .result-icon-circle{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+    .result-icon-circle.success{background:var(--c-success-lt)}
+    .result-icon-circle.error{background:var(--c-error-lt)}
+    .result-title{font-size:22px;font-weight:800;margin-bottom:8px}
+    .result-title.success{color:var(--c-success)}
+    .result-title.error{color:var(--c-error)}
+    .result-subtitle{font-size:14px;color:var(--n-500);margin-bottom:24px}
+    .detail-card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;width:100%;margin-bottom:20px;text-align:left}
+    .detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--n-100);font-size:13px}
+    .detail-row:last-child{border-bottom:none}
+    .detail-row span{color:var(--n-500)}
+    .detail-row strong{text-align:right;max-width:60%}
+    .status-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600}
+    .status-badge.approved{background:var(--c-success-lt);color:var(--c-success)}
+    .status-badge.declined{background:var(--c-error-lt);color:var(--c-error)}
+    .email-notice{font-size:12px;color:var(--n-500);margin-top:16px}
+    .btn-secondary{width:100%;background:transparent;color:var(--c-primary);border:2px solid var(--c-primary);border-radius:var(--r-sm);padding:12px 24px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:var(--tr);cursor:pointer;margin-top:10px}
+    .btn-secondary:hover{background:var(--c-primary-lt)}
+    .error-reason{background:var(--c-error-lt);border:1px solid #F3ACAC;border-radius:var(--r-sm);padding:14px 16px;display:flex;align-items:flex-start;gap:10px;text-align:left;width:100%;margin-bottom:20px}
+    .error-reason strong{display:block;font-size:14px;color:var(--c-error)}
+    .error-reason p{font-size:12px;color:var(--n-700);margin-top:4px}
+    .btn-ghost{background:transparent;color:var(--c-primary);border:none;font-size:13px;cursor:pointer;padding:8px;display:block;width:100%;text-align:center;margin-top:8px}
+    .btn-ghost:hover{text-decoration:underline}
+    .cvv-help-btn{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--n-300);font-size:10px;font-weight:700;color:var(--n-500);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;margin-left:2px;line-height:1;vertical-align:middle}
+    .cvv-help-btn:hover{border-color:var(--c-primary);color:var(--c-primary)}
+
+    /* ══ TOAST ══ */
+    .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--n-900);color:white;padding:10px 20px;border-radius:24px;font-size:13px;font-weight:500;z-index:9998;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 32px)}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+
+<nav class="proto-bar" aria-label="Navegacao do prototipo">
+  <span class="proto-brand">UX Prototype · Squad de Pagamentos</span>
+  <span class="proto-sep">|</span>
+  <div class="proto-screens" role="group">
+    <button class="pbtn active" onclick="goToScreen('s-card')">1. Cartao</button>
+    <button class="pbtn" onclick="goToScreen('s-processing')">2. Processando</button>
+    <button class="pbtn" onclick="goToScreen('s-success')">3. Sucesso</button>
+    <button class="pbtn" onclick="goToScreen('s-error')">4. Erro</button>
+  </div>
+  <div class="proto-device" role="group">
+    <button class="dbtn active" onclick="setDevice('mobile',event)" title="Mobile 430px">Mob</button>
+    <button class="dbtn" onclick="setDevice('tablet',event)" title="Tablet 768px">Tab</button>
+    <button class="dbtn" onclick="setDevice('desktop',event)" title="Desktop 1200px">Des</button>
+  </div>
+</nav>
+
+<div class="device-outer">
+  <div class="device-frame dev-mobile" id="deviceFrame">
+
+    <!-- SCREEN: CARTAO DE CREDITO -->
+    <section class="screen active" id="s-card" aria-label="Pagamento com cartao de credito">
+
+      <header class="c-header">
+        <button class="c-back" onclick="history.back()" aria-label="Voltar">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 15.5L7 10l5.5-5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="c-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0078D4"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+          Carteira Digital
+        </div>
+        <div class="secure-badge">
+          <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true"><path d="M6.5 1L1 3.75V7.5c0 3.05 2.34 5.9 5.5 6.5 3.16-.6 5.5-3.45 5.5-6.5V3.75L6.5 1z" fill="#107C10"/></svg>
+          Seguro
+        </div>
+      </header>
+
+      <div class="c-progress">
+        <div class="prog-track">
+          <div class="prog-step done"><div class="prog-dot">&#10003;</div><span>Carrinho</span></div>
+          <div class="prog-line filled"></div>
+          <div class="prog-step active"><div class="prog-dot">2</div><span>Pagamento</span></div>
+          <div class="prog-line"></div>
+          <div class="prog-step"><div class="prog-dot">3</div><span>Confirmacao</span></div>
+        </div>
+      </div>
+
+      <main class="c-main">
+        <div class="two-col">
+          <div class="col-form">
+
+
+            <!-- DADOS PESSOAIS (fora do SDK) -->
+            <div class="form-card">
+              <div class="section-title">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5" r="3" stroke="#0078D4" stroke-width="1.5"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="#0078D4" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Dados Pessoais
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="fullName">Nome completo <span class="req">*</span></label>
+                <input class="form-input" id="fullName" type="text" placeholder="Como esta no documento" autocomplete="name" required oninput="this.classList.add('has-val')" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="cpf">CPF <span class="req">*</span></label>
+                  <input class="form-input" id="cpf" type="text" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off" required oninput="maskCpf(this)" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="birthDate">Nascimento <span class="req">*</span></label>
+                  <input class="form-input" id="birthDate" type="text" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" autocomplete="bday" required oninput="maskDate(this)" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="email">E-mail <span class="req">*</span></label>
+                <input class="form-input" id="email" type="email" placeholder="seu@email.com" autocomplete="email" required oninput="this.classList.add('has-val')" />
+                <p class="input-hint">Enviaremos a confirmacao do pedido para este e-mail</p>
+              </div>
+            </div>
+
+            <!-- DADOS DO CARTAO (Cielo SDK simulado e editavel) -->
+            <div class="form-card">
+              <div class="section-title">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1" y="4" width="14" height="10" rx="2" stroke="#0078D4" stroke-width="1.5"/><path d="M1 8h14" stroke="#0078D4" stroke-width="1.5"/></svg>
+                Dados do Cartao
+              </div>
+
+              <div class="sdk-zone" role="group" aria-label="Area segura Cielo">
+                <div class="sdk-badge">
+                  <svg width="11" height="12" viewBox="0 0 11 12" fill="none" aria-hidden="true"><path d="M5.5 1L1 3.25V6c0 2.5 1.9 4.8 4.5 5.5 2.6-.7 4.5-3 4.5-5.5V3.25L5.5 1z" fill="#0078D4"/></svg>
+                  Area Segura - Cielo PCI DSS Level 1
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="cardNumber">Numero do Cartao <span class="req">*</span></label>
+                  <div class="card-input-wrap">
+                    <input class="form-input" id="cardNumber" type="text" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" autocomplete="cc-number" required oninput="onCardNumber(this)" style="padding-right:72px" />
+                    <span class="brand-badge" id="brandBadge" aria-live="polite"></span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="cardHolder">Nome (como no cartao) <span class="req">*</span></label>
+                  <input class="form-input" id="cardHolder" type="text" placeholder="NOME SOBRENOME" autocomplete="cc-name" required oninput="onCardHolder(this)" style="text-transform:uppercase" />
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="cardExpiry">Validade <span class="req">*</span></label>
+                    <input class="form-input" id="cardExpiry" type="text" placeholder="MM/AA" maxlength="5" inputmode="numeric" autocomplete="cc-exp" required oninput="onCardExpiry(this)" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="cardCvv">
+                      CVV
+                      <button class="cvv-help-btn" onclick="showToast('CVV: 3 digitos no verso (4 para Amex)',3500)" type="button">?</button>
+                      <span class="req">*</span>
+                    </label>
+                    <input class="form-input" id="cardCvv" type="text" placeholder="..." maxlength="4" inputmode="numeric" autocomplete="cc-csc" required oninput="onCardCvv(this)" />
+                  </div>
+                </div>
+
+                <p class="sdk-note">
+                  <svg width="11" height="12" viewBox="0 0 11 12" fill="none" aria-hidden="true"><path d="M5.5 1L1 3.25V6c0 2.5 1.9 4.8 4.5 5.5 2.6-.7 4.5-3 4.5-5.5V3.25L5.5 1z" fill="#0078D4"/></svg>
+                  Dados criptografados - nunca trafegam pelo nosso servidor
+                </p>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="installments">Parcelas</label>
+                <select class="form-select" id="installments" onchange="onInstallmentChange()">
+                  <option value="1" data-total="1299.90" data-each="1.299,90">1x de R$ 1.299,90 - sem juros</option>
+                  <option value="2" data-total="1299.90" data-each="649,95">2x de R$ 649,95 - sem juros</option>
+                  <option value="3" data-total="1299.90" data-each="433,30">3x de R$ 433,30 - sem juros</option>
+                  <option value="4" data-total="1426.88" data-each="356,72">4x de R$ 356,72 - com juros</option>
+                  <option value="6" data-total="1448.16" data-each="241,36">6x de R$ 241,36 - com juros</option>
+                  <option value="10" data-total="1522.30" data-each="152,23">10x de R$ 152,23 - com juros</option>
+                  <option value="12" data-total="1552.08" data-each="129,34">12x de R$ 129,34 - com juros</option>
+                </select>
+                <p class="installment-note" id="installNote" aria-live="polite">Total: R$ 1.299,90 em 1x sem juros</p>
+              </div>
+            </div>
+
+            <div class="cta-area">
+              <button class="btn-cta" onclick="processPayment()">
+                Pagar R$ <span id="payBtnAmt">1.299,90</span>
+              </button>
+              <p class="cta-note">Processado com seguranca pela Cielo</p>
+            </div>
+
+          </div>
+
+          <div class="col-summary">
+            <div class="form-card" aria-label="Resumo do pedido">
+              <div class="section-title">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M1.5 1.5h2l1.5 7h7L14 5.5H4.5" stroke="#0078D4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="13" r="1" fill="#0078D4"/><circle cx="12" cy="13" r="1" fill="#0078D4"/></svg>
+                Resumo
+              </div>
+              <div class="order-item">
+                <div class="order-img">&#8987;</div>
+                <div class="order-info">
+                  <div class="order-name">Smart Watch Ultra Pro</div>
+                  <div class="order-var">Preto 44mm GPS+Cellular</div>
+                  <div class="order-var">Qtd: 1</div>
+                </div>
+                <div class="order-price">R$&nbsp;1.299,90</div>
+              </div>
+              <div class="totals-block">
+                <div class="total-row"><span>Subtotal</span><span>R$&nbsp;1.299,90</span></div>
+                <div class="total-row"><span>Frete</span><span class="text-success">Gratis</span></div>
+                <div class="total-row grand"><span>Total</span><span id="summaryTotal">R$&nbsp;1.299,90</span></div>
+              </div>
+              <div class="trust-list">
+                <div class="trust-item">Devolucao gratuita em 30 dias</div>
+                <div class="trust-item">Entrega expressa disponivel</div>
+                <div class="trust-item">Garantia de 1 ano</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      <footer class="c-footer">
+        <div class="security-line">
+          <span>SSL</span><span>PCI DSS</span><span>Cielo</span><span>100% seguro</span>
+        </div>
+      </footer>
+    </section>
+
+
+    <!-- SCREEN: PROCESSANDO -->
+    <section class="screen" id="s-processing" aria-label="Processando pagamento" aria-live="polite">
+      <header class="c-header">
+        <div style="width:36px"></div>
+        <div class="c-logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0078D4"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>Carteira Digital</div>
+        <div class="secure-badge"><svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true"><path d="M6.5 1L1 3.75V7.5c0 3.05 2.34 5.9 5.5 6.5 3.16-.6 5.5-3.45 5.5-6.5V3.75L6.5 1z" fill="#107C10"/></svg>Seguro</div>
+      </header>
+      <div class="processing-wrap">
+        <div class="processing-inner">
+          <div class="spinner" role="status" aria-label="Processando"></div>
+          <h1 class="processing-title">Processando pagamento</h1>
+          <p class="processing-desc">Aguarde enquanto confirmamos seu pagamento com seguranca.</p>
+          <p class="processing-warn">Nao feche ou atualize esta pagina</p>
+          <div class="proc-steps">
+            <div class="proc-step active" id="ps1">Criptografando dados</div>
+            <div class="proc-step" id="ps2">Validando cartao</div>
+            <div class="proc-step" id="ps3">Comunicando com o banco</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SCREEN: SUCESSO -->
+    <section class="screen" id="s-success" aria-label="Pagamento aprovado">
+      <header class="c-header">
+        <div style="width:36px"></div>
+        <div class="c-logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0078D4"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>Carteira Digital</div>
+        <div style="width:60px"></div>
+      </header>
+      <div class="c-progress">
+        <div class="prog-track">
+          <div class="prog-step done"><div class="prog-dot">&#10003;</div><span>Carrinho</span></div>
+          <div class="prog-line filled"></div>
+          <div class="prog-step done"><div class="prog-dot">&#10003;</div><span>Pagamento</span></div>
+          <div class="prog-line filled"></div>
+          <div class="prog-step active"><div class="prog-dot">3</div><span>Confirmacao</span></div>
+        </div>
+      </div>
+      <main class="c-main">
+        <div class="result-wrap">
+          <div class="result-icon-circle success" role="img" aria-label="Pagamento aprovado">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M8 22l10 10L36 14" stroke="#107C10" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h1 class="result-title success">Pagamento Aprovado!</h1>
+          <p class="result-subtitle">Seu pedido foi confirmado com sucesso</p>
+          <div class="detail-card">
+            <div class="detail-row"><span>N do Pedido</span><strong>#MP-2026-48291</strong></div>
+            <div class="detail-row"><span>Produto</span><strong>Smart Watch Ultra Pro</strong></div>
+            <div class="detail-row"><span>Valor pago</span><strong id="successAmt">R$ 1.299,90</strong></div>
+            <div class="detail-row"><span>Parcelas</span><strong id="successInstallments">1x sem juros</strong></div>
+            <div class="detail-row"><span>Entrega prevista</span><strong>12 a 15/06/2026</strong></div>
+            <div class="detail-row"><span>Status</span><span class="status-badge approved">Aprovado</span></div>
+          </div>
+          <button class="btn-cta" style="width:100%" onclick="showToast('Redirecionando para detalhes do pedido...')">Ver Detalhes do Pedido</button>
+          <button class="btn-secondary" onclick="goToScreen('s-card')">Continuar Comprando</button>
+          <p class="email-notice">Confirmacao enviada para <strong id="successEmail">seu@email.com</strong></p>
+        </div>
+      </main>
+    </section>
+
+
+    <!-- SCREEN: ERRO -->
+    <section class="screen" id="s-error" aria-label="Pagamento nao aprovado">
+      <header class="c-header">
+        <div style="width:36px"></div>
+        <div class="c-logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0078D4"/><path d="M7 12h10M12 7v10" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>Carteira Digital</div>
+        <div style="width:60px"></div>
+      </header>
+      <main class="c-main">
+        <div class="result-wrap">
+          <div class="result-icon-circle error" role="img" aria-label="Pagamento recusado">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M14 14l16 16M30 14L14 30" stroke="#D83B01" stroke-width="4" stroke-linecap="round"/></svg>
+          </div>
+          <h1 class="result-title error">Pagamento nao Aprovado</h1>
+          <p class="result-subtitle">Nao foi possivel processar seu pagamento</p>
+          <div class="error-reason" role="alert">
+            <span aria-hidden="true"></span>
+            <div>
+              <strong>Saldo ou limite insuficiente</strong>
+              <p>Verifique o limite do seu cartao ou tente outro cartao.</p>
+            </div>
+          </div>
+          <button class="btn-cta" style="width:100%;margin-bottom:10px" onclick="goToScreen('s-card')">Tentar com Outro Cartao</button>
+          <button class="btn-ghost" onclick="showToast('Abrindo chat de suporte...')">Falar com suporte</button>
+        </div>
+      </main>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const SCREENS=['s-card','s-processing','s-success','s-error'];
+
+  function goToScreen(id){
+    SCREENS.forEach(s=>document.getElementById(s).classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.getElementById('deviceFrame').scrollTop=0;
+    document.querySelectorAll('.pbtn').forEach((b,i)=>b.classList.toggle('active',SCREENS[i]===id));
+    if(id==='s-processing') runProcessing();
+  }
+
+  function setDevice(d,e){
+    document.getElementById('deviceFrame').className='device-frame dev-'+d;
+    document.querySelectorAll('.dbtn').forEach(b=>b.classList.remove('active'));
+    e.currentTarget.classList.add('active');
+  }
+
+  /* Brands */
+  const BRANDS={
+    visa:  {re:/^4/,           label:'VISA',  cls:'visa'},
+    master:{re:/^5[1-5]|^2[2-7]/,label:'MASTER',cls:'master'},
+    amex:  {re:/^3[47]/,       label:'AMEX',  cls:'amex'},
+    elo:   {re:/^4011|^4312|^4576|^5041|^5067|^509|^6277|^6362|^636[34]|^650/,label:'ELO',cls:'elo'},
+  };
+  let brand=null;
+
+  function detectBrand(num){
+    for(const[k,b] of Object.entries(BRANDS)) if(b.re.test(num)) return k;
+    return null;
+  }
+
+  function onCardNumber(el){
+    let v=el.value.replace(/\D/g,'').substring(0,16);
+    el.value=v.replace(/(.{4})/g,'$1 ').trim();
+    el.classList.add('has-val');
+    brand=detectBrand(v);
+    const badge=document.getElementById('brandBadge');
+    if(brand){
+      badge.textContent=BRANDS[brand].label;
+      badge.className='brand-badge '+BRANDS[brand].cls;
+    } else {
+      badge.textContent='';
+      badge.className='brand-badge';
+    }
+  }
+
+  function onCardHolder(el){
+    el.value=el.value.toUpperCase();
+    el.classList.add('has-val');
+  }
+
+  function onCardExpiry(el){
+    let v=el.value.replace(/\D/g,'').substring(0,4);
+    if(v.length>=3) v=v.slice(0,2)+'/'+v.slice(2);
+    el.value=v;
+    el.classList.add('has-val');
+  }
+
+  function onCardCvv(el){
+    let v=el.value.replace(/\D/g,'').substring(0,brand==='amex'?4:3);
+    el.value=v;
+    el.classList.add('has-val');
+  }
+
+  function maskCpf(el){
+    let v=el.value.replace(/\D/g,'').substring(0,11);
+    if(v.length>9) v=v.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/,'$1.$2.$3-$4');
+    else if(v.length>6) v=v.replace(/(\d{3})(\d{3})(\d{0,3})/,'$1.$2.$3');
+    else if(v.length>3) v=v.replace(/(\d{3})(\d{0,3})/,'$1.$2');
+    el.value=v;
+    el.classList.add('has-val');
+  }
+
+  function maskDate(el){
+    let v=el.value.replace(/\D/g,'').substring(0,8);
+    if(v.length>4) v=v.replace(/(\d{2})(\d{2})(\d{0,4})/,'$1/$2/$3');
+    else if(v.length>2) v=v.replace(/(\d{2})(\d{0,2})/,'$1/$2');
+    el.value=v;
+    el.classList.add('has-val');
+  }
+
+  function onInstallmentChange(){
+    const sel=document.getElementById('installments');
+    const opt=sel.options[sel.selectedIndex];
+    const n=parseInt(opt.value);
+    const total=parseFloat(opt.getAttribute('data-total'));
+    const each=opt.getAttribute('data-each');
+    document.getElementById('installNote').textContent=n<=3?'Total: R$ '+fmt(total)+' em '+n+'x sem juros':'Total: R$ '+fmt(total)+' em '+n+'x com juros';
+    document.getElementById('payBtnAmt').textContent=fmt(total);
+    document.getElementById('summaryTotal').textContent='R$ '+fmt(total);
+  }
+
+  function processPayment(){goToScreen('s-processing')}
+
+  function runProcessing(){
+    const ps1=document.getElementById('ps1');
+    const ps2=document.getElementById('ps2');
+    const ps3=document.getElementById('ps3');
+    [ps1,ps2,ps3].forEach(e=>e.classList.remove('active','done'));
+    ps1.classList.add('active');
+    setTimeout(()=>{ps1.classList.remove('active');ps1.classList.add('done');ps1.textContent='Dados criptografados';ps2.classList.add('active')},1200);
+    setTimeout(()=>{ps2.classList.remove('active');ps2.classList.add('done');ps2.textContent='Cartao validado';ps3.classList.add('active')},2400);
+    setTimeout(()=>{ps3.classList.remove('active');ps3.classList.add('done');ps3.textContent='Banco confirmou'},3600);
+    const ok=Math.random()>.2;
+    setTimeout(()=>{if(ok)populateSuccess();goToScreen(ok?'s-success':'s-error')},4400);
+  }
+
+  function populateSuccess(){
+    const sel=document.getElementById('installments');
+    const opt=sel.options[sel.selectedIndex];
+    const n=parseInt(opt.value);
+    const total=parseFloat(opt.getAttribute('data-total'));
+    const each=opt.getAttribute('data-each');
+    document.getElementById('successAmt').textContent='R$ '+fmt(total);
+    document.getElementById('successInstallments').textContent=n<=3?n+'x de R$ '+each+' sem juros':n+'x de R$ '+each+' com juros';
+    const em=document.getElementById('email').value;
+    if(em) document.getElementById('successEmail').textContent=em.slice(0,2)+'**'+em.slice(em.indexOf('@'));
+  }
+
+  function showToast(msg,dur){
+    const t=document.getElementById('toast');
+    t.textContent=msg;t.classList.add('show');
+    clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),dur||2500);
+  }
+
+  function fmt(n){return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+</script>
+</body>
+</html>
+
